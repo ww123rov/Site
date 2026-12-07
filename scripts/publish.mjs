@@ -8,6 +8,8 @@ const dist = join(root, "dist");
 const gitDir = join(root, ".git");
 const indexFile = join(gitDir, "gh-pages-index");
 const branch = "gh-pages";
+const branchRef = `refs/heads/${branch}`;
+const remoteRef = `refs/remotes/origin/${branch}`;
 
 if (!existsSync(join(dist, "index.html"))) {
   console.error("Нет dist/index.html — сначала npm run build");
@@ -27,6 +29,12 @@ const head = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
   encoding: "utf8",
 }).trim();
 
+let parent = null;
+if (git("ls-remote", "--refs", "origin", branchRef)) {
+  git("fetch", "--no-tags", "--no-write-fetch-head", "origin", `+${branchRef}:${remoteRef}`);
+  parent = git("rev-parse", "--verify", remoteRef);
+}
+
 writeFileSync(join(dist, ".nojekyll"), "");
 writeFileSync(join(dist, ".gitattributes"), "* -text\n");
 rmSync(indexFile, { force: true });
@@ -34,27 +42,13 @@ rmSync(indexFile, { force: true });
 git("add", "-A", "-f", ".");
 const tree = git("write-tree");
 
-try {
-  git("fetch", "origin", branch);
-} catch {}
-
-let parent = null;
-try {
-  parent =
-    git("rev-parse", "--verify", "--quiet", `refs/remotes/origin/${branch}`) ||
-    git("rev-parse", "--verify", "--quiet", `refs/heads/${branch}`) ||
-    null;
-} catch {
-  parent = null;
-}
-
 const message = `Опубликовать сборку ${head}`;
 const commit = parent
   ? git("commit-tree", tree, "-p", parent, "-m", message)
   : git("commit-tree", tree, "-m", message);
 
-git("update-ref", `refs/heads/${branch}`, commit);
 rmSync(indexFile, { force: true });
 
-git("push", "origin", `${branch}:${branch}`);
+git("push", "origin", `${commit}:${branchRef}`);
+git("update-ref", branchRef, commit);
 console.log(`${branch} -> ${commit.slice(0, 7)} (сборка ${head})`);
