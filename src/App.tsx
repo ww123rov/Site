@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DISCORD_USER_ID, type Lang } from "./lib/profile";
 import { usePresence } from "./hooks/usePresence";
 import { Hero } from "./components/Hero";
@@ -81,7 +81,7 @@ export function App() {
 
   const handleCopy = (value: string, label: string) => {
     void navigator.clipboard.writeText(value).catch(() => {});
-    setToast(lang === "ru" ? `РЎРєРѕРїРёСЂРѕРІР°РЅРѕ В· ${label}` : `Copied В· ${label}`);
+    setToast(lang === "ru" ? `Скопировано · ${label}` : `Copied · ${label}`);
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
     }
@@ -108,10 +108,10 @@ export function App() {
 
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--iron-border)]/60 pt-6 text-xs text-[var(--text-muted)]">
           <div className="flex items-center gap-3">
-            <span>wweshka В· {new Date().getFullYear()}</span>
+            <span>wweshka · {new Date().getFullYear()}</span>
             {error && (
               <span className="opacity-70">
-                {lang === "ru" ? "Lanyard РЅРµРґРѕСЃС‚СѓРїРµРЅ" : "Lanyard unreachable"}
+                {lang === "ru" ? "Lanyard недоступен" : "Lanyard unreachable"}
               </span>
             )}
           </div>
@@ -126,7 +126,7 @@ export function App() {
                 className="iron-row inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text)]"
               >
                 <TranslateIcon className="size-3.5" />
-                <span>{lang === "ru" ? "Р СѓСЃСЃРєРёР№" : "English"}</span>
+                <span>{lang === "ru" ? "Русский" : "English"}</span>
               </button>
 
               {langMenuOpen && (
@@ -136,7 +136,7 @@ export function App() {
                 >
                   {(
                     [
-                      { code: "ru", label: "Р СѓСЃСЃРєРёР№" },
+                      { code: "ru", label: "Русский" },
                       { code: "en", label: "English" },
                     ] as const
                   ).map((item) => {
