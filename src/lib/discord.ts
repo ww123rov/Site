@@ -7,16 +7,37 @@ export function avatarUrl(user: DiscordUser | null, size = 256): string | null {
   return `https://cdn.discordapp.com/avatars/${encodeURIComponent(user.id)}/${user.avatar}.${ext}?size=${size}`;
 }
 
+export const DEFAULT_AVATAR_URL =
+  "https://cdn.discordapp.com/avatars/830702760952463400/b43dd7ecb211da80b539511a6c188356.png?size=256";
+
+const AVATAR_CACHE_KEY = "avatar-url";
+
+export function cachedAvatarUrl(): string {
+  try {
+    return localStorage.getItem(AVATAR_CACHE_KEY) ?? DEFAULT_AVATAR_URL;
+  } catch {
+    return DEFAULT_AVATAR_URL;
+  }
+}
+
+export function cacheAvatarUrl(url: string): void {
+  try {
+    localStorage.setItem(AVATAR_CACHE_KEY, url);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 interface StatusMeta {
   label: Record<Lang, string>;
   color: string;
 }
 
 const STATUS: Record<DiscordStatus, StatusMeta> = {
-  online: { label: { ru: "В сети", en: "Online" }, color: "var(--color-presence-online)" },
-  idle: { label: { ru: "Неактивен", en: "Idle" }, color: "var(--color-presence-idle)" },
-  dnd: { label: { ru: "Не беспокоить", en: "Do Not Disturb" }, color: "var(--color-presence-dnd)" },
-  offline: { label: { ru: "Не в сети", en: "Offline" }, color: "var(--color-presence-offline)" },
+  online: { label: { ru: "В сети", en: "Online" }, color: "var(--status-online)" },
+  idle: { label: { ru: "Отошёл", en: "Idle" }, color: "var(--status-idle)" },
+  dnd: { label: { ru: "Не беспокоить", en: "DND" }, color: "var(--status-dnd)" },
+  offline: { label: { ru: "Не в сети", en: "Offline" }, color: "var(--status-offline)" },
 };
 
 export function statusMeta(status: DiscordStatus | undefined): StatusMeta {
@@ -31,9 +52,9 @@ export function activeDevice(
   },
   lang: Lang = "ru",
 ): string | null {
-  if (p.active_on_discord_mobile) return lang === "ru" ? "телефон" : "mobile";
-  if (p.active_on_discord_desktop) return lang === "ru" ? "компьютер" : "desktop";
-  if (p.active_on_discord_web) return lang === "ru" ? "браузер" : "web";
+  if (p.active_on_discord_desktop) return lang === "ru" ? "ПК" : "Desktop";
+  if (p.active_on_discord_mobile) return lang === "ru" ? "Телефон" : "Mobile";
+  if (p.active_on_discord_web) return lang === "ru" ? "Браузер" : "Web";
   return null;
 }
 

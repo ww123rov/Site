@@ -3,8 +3,7 @@ import { clampPercent, formatDuration } from "../lib/discord";
 import { FAVOURITE_ARTISTS, type Lang } from "../lib/profile";
 import type { Spotify } from "../lib/lanyard-types";
 import { useNow } from "../hooks/useNow";
-import { Card, CardHeader } from "./Card";
-import { MusicIcon, SpotifyIcon } from "./icons";
+import { ArrowOutIcon, SpotifyIcon } from "./icons";
 
 function AlbumArt({ spotify }: { spotify: Spotify }) {
   const [failed, setFailed] = useState(false);
@@ -14,9 +13,9 @@ function AlbumArt({ spotify }: { spotify: Spotify }) {
     return (
       <div
         aria-hidden="true"
-        className="grid size-14 shrink-0 place-items-center rounded-lg bg-[var(--surface-2)] text-[var(--fg-subtle)]"
+        className="grid size-12 shrink-0 place-items-center rounded-[6px] border border-[var(--iron-border)] bg-[var(--bg)] text-[var(--text-muted)]"
       >
-        <MusicIcon className="size-5" />
+        <SpotifyIcon className="size-4" />
       </div>
     );
   }
@@ -25,12 +24,12 @@ function AlbumArt({ spotify }: { spotify: Spotify }) {
     <img
       src={src}
       alt={spotify.album}
-      width={112}
-      height={112}
+      width={96}
+      height={96}
       loading="lazy"
       decoding="async"
       onError={() => setFailed(true)}
-      className="size-14 shrink-0 rounded-lg object-cover ring-1 ring-[var(--line)]"
+      className="size-12 shrink-0 rounded-[6px] border border-[var(--iron-border)] object-cover"
     />
   );
 }
@@ -43,117 +42,113 @@ function NowPlaying({ spotify, lang }: { spotify: Spotify; lang: Lang }) {
   const progress = clampPercent((elapsed / total) * 100);
 
   return (
-    <div className="space-y-3">
-      <div className="flex gap-3">
+    <div className="iron-surface space-y-3.5 p-4">
+      <div className="flex items-center gap-3">
         <AlbumArt spotify={spotify} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13.5px] font-semibold text-[var(--fg)]">
+          <p className="truncate text-sm font-medium text-[var(--text)]">
             {spotify.song}
           </p>
-          <p className="truncate text-xs font-medium text-[var(--fg-secondary)]">
+          <p className="truncate text-xs text-[var(--text-secondary)]">
             {spotify.artist}
           </p>
-          <p className="mt-0.5 truncate text-xs text-[var(--fg-muted)]">
-            {spotify.album}
-          </p>
         </div>
+
+        {spotify.track_id && (
+          <a
+            href={`https://open.spotify.com/track/${encodeURIComponent(spotify.track_id)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="iron-row shrink-0 p-1.5 text-[var(--text-muted)] hover:text-[var(--text)]"
+            aria-label={lang === "ru" ? "Открыть в Spotify" : "Open in Spotify"}
+          >
+            <ArrowOutIcon className="size-3.5" />
+          </a>
+        )}
       </div>
 
-      <div className="flex items-center gap-2.5">
-        <span className="tabular text-xs font-mono text-[var(--fg-subtle)]">
-          {formatDuration(elapsed)}
-        </span>
-        <div className="meter h-1.5 flex-1" aria-hidden="true">
+      <div className="space-y-1.5">
+        <div
+          className="h-[2px] w-full overflow-hidden rounded-full bg-[var(--iron-border)]"
+          aria-hidden="true"
+        >
           <div
-            className="meter-fill"
-            style={
-              {
-                "--fill": progress / 100,
-                backgroundImage:
-                  "linear-gradient(90deg, var(--accent-deep), var(--accent))",
-                transitionDuration: "1000ms",
-                transitionTimingFunction: "linear",
-              } as React.CSSProperties
-            }
+            className="h-full origin-left bg-[var(--gold)] transition-transform duration-1000 ease-linear"
+            style={{ transform: `scaleX(${progress / 100})` }}
           />
         </div>
-        <span className="tabular text-xs font-mono text-[var(--fg-subtle)]">
-          {formatDuration(total)}
-        </span>
+
+        <div className="flex items-center justify-between text-[11px] tabular text-[var(--text-muted)]">
+          <span>{formatDuration(elapsed)}</span>
+          <span>{formatDuration(total)}</span>
+        </div>
       </div>
-
-      {spotify.track_id ? (
-        <a
-          href={`https://open.spotify.com/track/${encodeURIComponent(spotify.track_id)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="control flex min-h-10 items-center justify-center gap-2 px-3 text-xs font-semibold text-[var(--fg-secondary)]"
-        >
-          <SpotifyIcon className="size-4 text-[#1DB954]" />
-          <span>{lang === "ru" ? "Открыть в Spotify" : "Open in Spotify"}</span>
-          <span className="sr-only">
-            {lang === "ru" ? "(откроется в новой вкладке)" : "(opens in new tab)"}
-          </span>
-        </a>
-      ) : null}
-    </div>
-  );
-}
-
-function Idle({ lang }: { lang: Lang }) {
-  return (
-    <div className="flex flex-col items-center gap-2 py-6 text-[var(--fg-muted)]">
-      <MusicIcon className="size-8 opacity-40 text-[var(--fg-subtle)]" />
-      <p className="text-[13px]">
-        {lang === "ru" ? "Сейчас ничего не играет" : "Not listening to music right now"}
-      </p>
     </div>
   );
 }
 
 interface MusicProps {
   spotify: Spotify | null;
-  index: number;
   lang: Lang;
 }
 
-export function Music({ spotify, index, lang }: MusicProps) {
+export function Music({ spotify, lang }: MusicProps) {
   const playing = Boolean(spotify?.timestamps?.start && spotify.timestamps.end);
 
   return (
-    <Card index={index}>
-      <CardHeader
-        icon={<MusicIcon className="size-4" />}
-        aside={
-          playing ? (
-            <span className="text-xs font-mono font-medium text-emerald-400">
-              {lang === "ru" ? "Играет сейчас" : "Listening now"}
-            </span>
-          ) : null
-        }
-      >
-        {lang === "ru" ? "Spotify" : "Spotify"}
-      </CardHeader>
+    <section
+      aria-labelledby="music-heading"
+      className="section-enter space-y-4"
+      style={{ "--enter-delay": "190ms" } as React.CSSProperties}
+    >
+      <div className="flex items-center justify-between">
+        <h2
+          id="music-heading"
+          className="text-xs font-medium text-[var(--text-muted)]"
+        >
+          Spotify
+        </h2>
 
-      <div aria-live="polite">
-        {playing && spotify ? <NowPlaying spotify={spotify} lang={lang} /> : <Idle lang={lang} />}
+        {playing && (
+          <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+            <span
+              aria-hidden="true"
+              className="size-1.5 rounded-full bg-[var(--gold)]"
+            />
+            <span>{lang === "ru" ? "Слушает" : "Listening"}</span>
+          </span>
+        )}
       </div>
 
-      <div className="mt-4 border-t border-[var(--line)] pt-3.5">
-        <h3 className="mb-2 text-xs font-bold tracking-[var(--tracking-caps)] text-[var(--fg-subtle)] uppercase">
-          {lang === "ru" ? "Часто слушает" : "Top Artists"}
-        </h3>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--fg-secondary)] font-mono">
-          {FAVOURITE_ARTISTS.map((artist, i) => (
-            <span key={artist} className="flex items-center gap-3">
-              <span>{artist}</span>
-              {i < FAVOURITE_ARTISTS.length - 1 && (
-                <span className="text-[var(--fg-subtle)]" aria-hidden="true">/</span>
-              )}
+      <div aria-live="polite">
+        {playing && spotify ? (
+          <NowPlaying spotify={spotify} lang={lang} />
+        ) : (
+          <div className="iron-surface flex items-center gap-3 px-4 py-3.5">
+            <SpotifyIcon className="size-4 shrink-0 text-[var(--text-muted)]" />
+            <span className="text-xs text-[var(--text-secondary)]">
+              {lang === "ru" ? "Сейчас ничего не играет" : "Nothing playing right now"}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div className="pt-1">
+        <p className="mb-2.5 text-xs text-[var(--text-muted)]">
+          {lang === "ru" ? "Часто слушаю" : "On rotation"}
+        </p>
+
+        <div className="flex flex-wrap gap-1.5">
+          {FAVOURITE_ARTISTS.map((artist) => (
+            <span
+              key={artist}
+              className="iron-surface px-3 py-1.5 text-xs text-[var(--text-secondary)]"
+            >
+              {artist}
             </span>
           ))}
         </div>
       </div>
-    </Card>
+    </section>
   );
 }

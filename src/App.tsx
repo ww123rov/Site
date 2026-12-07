@@ -1,23 +1,26 @@
-import { useState, useEffect } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { DISCORD_USER_ID, type Lang } from "./lib/profile";
 import { usePresence } from "./hooks/usePresence";
 import { Hero } from "./components/Hero";
-import { Projects } from "./components/Projects";
-import { Skills } from "./components/Skills";
-import { About } from "./components/About";
-import { Links } from "./components/Links";
+import { Minecraft } from "./components/Minecraft";
 import { Music } from "./components/Music";
-import { MinecraftSkin } from "./components/MinecraftSkin";
-import { CheckIcon, GlobeIcon } from "./components/icons";
+import { CheckIcon, GitHubIcon, TranslateIcon } from "./components/icons";
 
-function ConnectionNote({ error, lang }: { error: boolean; lang: Lang }) {
-  if (!error) return null;
+function Watermark() {
   return (
-    <span className="mr-auto text-[var(--fg-subtle)]">
-      {lang === "ru"
-        ? "Статус недоступен, Lanyard не отвечает"
-        : "Live status offline, Lanyard unreachable"}
-    </span>
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 640 520"
+      className="pointer-events-none fixed right-[-4vw] top-[14vh] -z-10 h-[76vh] w-auto select-none"
+    >
+      <path
+        d="M52 54 L148 54 L224 342 L310 112 L386 112 L472 342 L548 54 L616 54 L506 466 L422 466 L348 262 L274 466 L190 466 Z"
+        fill="#131417"
+        stroke="#1c1d22"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 
@@ -27,107 +30,156 @@ export function App() {
     const saved = localStorage.getItem("pref-lang");
     return saved === "en" ? "en" : "ru";
   });
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const langMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     localStorage.setItem("pref-lang", lang);
     document.documentElement.lang = lang;
   }, [lang]);
 
-  const toggleLang = (target: Lang) => {
+  useEffect(() => {
+    if (!langMenuOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (
+        langMenuRef.current &&
+        !langMenuRef.current.contains(event.target as Node)
+      ) {
+        setLangMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLangMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [langMenuOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const changeLang = (target: Lang) => {
+    setLangMenuOpen(false);
     if (target === lang) return;
     if ("startViewTransition" in document) {
-      document.startViewTransition(() => {
-        setLang(target);
-      });
+      document.startViewTransition(() => setLang(target));
     } else {
       setLang(target);
     }
   };
 
-  const showToast = (val: string, label: string) => {
-    navigator.clipboard.writeText(val).catch(() => {});
-    setToast(
-      lang === "ru"
-        ? `Скопировано в буфер: ${label}`
-        : `Copied to clipboard: ${label}`,
-    );
-    window.setTimeout(() => setToast(null), 2400);
+  const handleCopy = (value: string, label: string) => {
+    void navigator.clipboard.writeText(value).catch(() => {});
+    setToast(lang === "ru" ? `РЎРєРѕРїРёСЂРѕРІР°РЅРѕ В· ${label}` : `Copied В· ${label}`);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 2200);
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
-      <nav className="mb-4 flex items-center justify-end text-xs font-mono text-[var(--fg-subtle)]">
-        <div className="flex items-center gap-1">
-          <GlobeIcon className="size-3.5 text-[var(--fg-subtle)] mr-1" />
-          <button
-            type="button"
-            onClick={() => toggleLang("ru")}
-            className={`px-1.5 py-0.5 transition-colors ${
-              lang === "ru" ? "text-[var(--accent)] font-bold" : "hover:text-[var(--fg)]"
-            }`}
-          >
-            RU
-          </button>
-          <span>/</span>
-          <button
-            type="button"
-            onClick={() => toggleLang("en")}
-            className={`px-1.5 py-0.5 transition-colors ${
-              lang === "en" ? "text-[var(--accent)] font-bold" : "hover:text-[var(--fg)]"
-            }`}
-          >
-            EN
-          </button>
-        </div>
-      </nav>
+    <div className="relative min-h-dvh">
+      <Watermark />
 
-      <Hero
-        presence={presence}
-        lang={lang}
-        onCopy={showToast}
-      />
+      <div className="mx-auto w-full max-w-[920px] px-5 py-10 sm:px-8 sm:py-12">
+        <Hero presence={presence} lang={lang} onCopy={handleCopy} />
 
-      <main className="mt-5 flex flex-col gap-5">
-        <Projects index={1} lang={lang} />
+        <main className="mt-10">
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-10">
+            <div className="lg:col-span-8">
+              <Minecraft lang={lang} onCopy={handleCopy} />
+            </div>
+            <div className="lg:col-span-4">
+              <Music spotify={presence?.spotify ?? null} lang={lang} />
+            </div>
+          </div>
+        </main>
 
-        <MinecraftSkin lang={lang} onCopy={showToast} />
-
-        <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
-          <div className="flex flex-col gap-5">
-            <Skills index={2} lang={lang} />
-            <Links index={3} lang={lang} onCopy={showToast} />
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--iron-border)]/60 pt-6 text-xs text-[var(--text-muted)]">
+          <div className="flex items-center gap-3">
+            <span>wweshka В· {new Date().getFullYear()}</span>
+            {error && (
+              <span className="opacity-70">
+                {lang === "ru" ? "Lanyard РЅРµРґРѕСЃС‚СѓРїРµРЅ" : "Lanyard unreachable"}
+              </span>
+            )}
           </div>
 
-          <div className="flex flex-col gap-5">
-            <About index={4} lang={lang} />
-            <Music spotify={presence?.spotify ?? null} index={5} lang={lang} />
-          </div>
-        </div>
-      </main>
+          <div className="flex items-center gap-2">
+            <div ref={langMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setLangMenuOpen((prev) => !prev)}
+                aria-expanded={langMenuOpen}
+                aria-haspopup="menu"
+                className="iron-row inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text)]"
+              >
+                <TranslateIcon className="size-3.5" />
+                <span>{lang === "ru" ? "Р СѓСЃСЃРєРёР№" : "English"}</span>
+              </button>
 
-      <footer className="mt-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--line)] pt-4 text-xs">
-        <ConnectionNote error={error} lang={lang} />
-        <div className="ml-auto flex items-center gap-4 text-[var(--fg-subtle)]">
-          <span>wweshka &copy; {new Date().getFullYear()}</span>
-          <a
-            href="https://github.com/ww123rov/Site"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline decoration-[var(--line-strong)] underline-offset-4 transition-colors duration-200 hover:text-[var(--accent)]"
-          >
-            {lang === "ru" ? "Исходный код" : "Source Code"}
-            <span className="sr-only">
-              {lang === "ru" ? "(откроется в новой вкладке)" : "(opens in new tab)"}
-            </span>
-          </a>
-        </div>
-      </footer>
+              {langMenuOpen && (
+                <div
+                  role="menu"
+                  className="menu-enter absolute right-0 bottom-full mb-2 w-40 rounded-[8px] border border-[var(--iron-border-active)] bg-[var(--iron-subtle)] p-1.5 shadow-2xl"
+                >
+                  {(
+                    [
+                      { code: "ru", label: "Р СѓСЃСЃРєРёР№" },
+                      { code: "en", label: "English" },
+                    ] as const
+                  ).map((item) => {
+                    const active = lang === item.code;
+                    return (
+                      <button
+                        key={item.code}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={active}
+                        onClick={() => changeLang(item.code)}
+                        className={`flex w-full cursor-pointer items-center justify-between rounded-[6px] px-2.5 py-1.5 text-left text-xs transition-colors ${
+                          active
+                            ? "iron-row-selected text-[var(--text)]"
+                            : "text-[var(--text-secondary)] hover:bg-[var(--iron-hover)] hover:text-[var(--text)]"
+                        }`}
+                      >
+                        <span>{item.label}</span>
+                        {active && <CheckIcon className="size-3.5 text-[var(--text)]" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <a
+              href="https://github.com/ww123rov/Site"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="iron-row inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text)]"
+            >
+              <GitHubIcon className="size-3.5" />
+              <span>GitHub</span>
+            </a>
+          </div>
+        </footer>
+      </div>
 
       {toast && (
         <aside className="toast" role="status" aria-live="polite">
-          <CheckIcon className="size-4 text-emerald-400 shrink-0" />
-          <span className="font-medium">{toast}</span>
+          <CheckIcon className="size-3.5 shrink-0 text-[var(--gold)]" />
+          <span>{toast}</span>
         </aside>
       )}
     </div>
